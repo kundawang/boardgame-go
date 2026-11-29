@@ -191,7 +191,108 @@ func buildRegionsRegistry() *Registry {
 			return out, nil
 		}})
 
+	// score_all_supply is score_all with the optional supply rule: a far
+	// region only scores while the player holds a continuous path of
+	// controlled cells back to a base. Bases come from the usual ccg
+	// owner attribute; the board and its passability come from the
+	// tabletop module's board (a cell carrying the terrain tag
+	// "impassable" is not passable). Falling back to score_all's exact
+	// output when no bases are given keeps this a no-op by default.
+	r.Add(Op{Module: "regions", Name: "score_all_supply", MCPTool: "regions_score_all_supply", ReadOnly: true,
+		Call: func(modules map[string]any, args map[string]any, _ *core.Random) (any, error) {
+			rs, err := regionsFrom(modules)
+			if err != nil {
+				return nil, err
+			}
+			if rs.Map == nil {
+				return nil, fmt.Errorf("regions.score_all_supply: no map; call new_map first")
+			}
+			ts, err := tabletopFrom(modules)
+			if err != nil {
+				return nil, err
+			}
+			cs, err := ccgFrom(modules)
+			if err != nil {
+				return nil, err
+			}
+			ownerAttr, _ := args["owner_attr"].(string)
+			if ownerAttr == "" {
+				ownerAttr = "owner"
+			}
+			owner := func(u tabletop.UnitID) string {
+				e, ok := cs.Entities[ccg.EntityID(u)]
+				if !ok {
+					return ""
+				}
+				return e.AttrStr(ownerAttr, "")
+			}
+			supply, err := decodeSupply(args["supply"], ts.Terrain)
+			if err != nil {
+				return nil, err
+			}
+			ruleRaw, _ := args["rule"].(map[string]any)
+			rule, err := decodeRule(ruleRaw)
+			if err != nil {
+				return nil, err
+			}
+			pts := rs.Map.ScoreAllConnected(ts.Board, ts.Space, owner, supply, rule)
+			out := map[string]any{}
+			for pid, n := range pts {
+				out[pid] = int64(n)
+			}
+			return out, nil
+		}})
+
 	return r
+}
+
+// decodeSupply parses the optional supply-rule argument:
+//
+//	{"bases": {"alice": [[0,0],[0,1]], "bob": [[9,9]]},
+//	 "impassableTag": "impassable"}
+//
+// A nil or empty object returns nil, which ScoreAllConnected treats as
+// "off". impassableTag defaults to TerrainTagImpassable; pass "" to
+// traverse every in-bounds cell.
+func decodeSupply(raw any, terrain *tabletop.TerrainMap) (*regions.SupplyRule, error) {
+	obj, ok := raw.(map[string]any)
+	if !ok || len(obj) == 0 {
+		return nil, nil
+	}
+	rule := &regions.SupplyRule{Bases: map[string][]tabletop.Pos{}}
+	basesRaw, _ := obj["bases"].(map[string]any)
+	for pid, cellsRaw := range basesRaw {
+		list, ok := cellsRaw.([]any)
+		if !ok {
+			return nil, fmt.Errorf("supply.bases.%s: want an array of [x,y]", pid)
+		}
+		for i, c := range list {
+			pair, ok := c.([]any)
+			if !ok || len(pair) != 2 {
+				return nil, fmt.Errorf("supply.bases.%s[%d]: want [x,y]", pid, i)
+			}
+			x, err := toIntCoord(pair[0])
+			if err != nil {
+				return nil, fmt.Errorf("supply.bases.%s[%d].x: %v", pid, i, err)
+			}
+			y, err := toIntCoord(pair[1])
+			if err != nil {
+				return nil, fmt.Errorf("supply.bases.%s[%d].y: %v", pid, i, err)
+			}
+			rule.Bases[pid] = append(rule.Bases[pid], tabletop.Pos{X: x, Y: y})
+		}
+	}
+	if len(rule.Bases) == 0 {
+		return nil, nil
+	}
+	tag := tabletop.TerrainTagImpassable
+	if v, ok := obj["impassableTag"].(string); ok {
+		tag = v
+	}
+	if tag != "" && terrain != nil {
+		rule.Passable = func(p tabletop.Pos) bool { return !terrain.HasTag(p, tag) }
+	}
+	return rule, nil
 }
 
 // decodeRegionsArgs converts the wire shape [{id, cells:[[x,y],...], label}]

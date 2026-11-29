@@ -10,6 +10,12 @@ import (
 // Blocks is sugar for HasTag(p, TerrainTagBlocksLOS).
 const TerrainTagBlocksLOS = "blocks_los"
 
+// TerrainTagImpassable is the conventional tag name for "units and
+// supply paths cannot enter this cell." Callers are free to use their
+// own tags; regions.SupplyRule takes a predicate, and the MCP bridge
+// defaults to this tag. Passable is sugar for !HasTag(p, TerrainTagImpassable).
+const TerrainTagImpassable = "impassable"
+
 // TerrainMap is a sparse per-cell tag store. Cells without tags don't
 // occupy a map slot. Tag names are arbitrary game-defined strings
 // ("cover", "blocks_los", "difficult", "objective_zone", …).
@@ -71,6 +77,15 @@ func (t *TerrainMap) HasTag(p Pos, tag string) bool {
 //	tabletop.LineOfSight(board, from, to, terrain.Blocks)
 func (t *TerrainMap) Blocks(p Pos) bool {
 	return t.HasTag(p, TerrainTagBlocksLOS)
+}
+
+// Passable is sugar for !HasTag(p, TerrainTagImpassable). Drop a
+// TerrainMap straight into a supply rule or pathfinder that asks for a
+// passable-cell predicate:
+//
+//	supply := &regions.SupplyRule{Bases: bases, Passable: terrain.Passable}
+func (t *TerrainMap) Passable(p Pos) bool {
+	return !t.HasTag(p, TerrainTagImpassable)
 }
 
 // terrainCellJSON is the on-wire representation for one cell's tag set.

@@ -231,3 +231,31 @@ func (m *Map) ScoreAll(
 	}
 	return totals
 }
+
+// ScoreAllConnected is ScoreAll with a supply rule: each player is
+// scored only on the influence they can trace back to one of their
+// bases across cells they continuously control (see SupplyRule). A nil
+// supply rule, one with no bases, or a nil board falls back to the
+// plain ScoreAll result — the opt-in default leaves every existing
+// caller unchanged.
+//
+// Scoring itself is untouched: the supply rule only narrows the
+// per-region influence map fed to ScoreRegion, so ties, thresholds and
+// per-place points break exactly as they do with ScoreAll.
+func (m *Map) ScoreAllConnected(
+	board tabletop.Board,
+	s *tabletop.State,
+	owner OwnerFn,
+	supply *SupplyRule,
+	rule ScoringRule,
+) map[string]int {
+	infl := supply.Connected(board, s, m, owner)
+	totals := map[string]int{}
+	for _, r := range m.Regions {
+		per := ScoreRegion(infl[r.ID], rule)
+		for pid, pts := range per {
+			totals[pid] += pts
+		}
+	}
+	return totals
+}

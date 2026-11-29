@@ -438,6 +438,19 @@ also using `ccg/` can pass `tabletop.UnitID(ccgEntity.ID)` — same
 numeric space, zero coupling. Engine never imports it; importers pay
 nothing if their game isn't spatial.
 
+[`modules/tabletop/regions/`](modules/tabletop/regions/) layers
+named regions and area-control scoring on top: a `Map` partitions a
+board into `Region`s, `Influence` tallies each player's units per
+region, and `ScoreAll` applies Plurality / TopN / Threshold rules
+with Split / NoAward / BothAward / Custom tie-breaks. Front-line
+games opt into supply: `SupplyRule{Bases, Passable}` plus
+`Connected` / `ScoreAllConnected` count a player's units only on
+cells reachable from one of their base cells through cells that
+player continuously controls (majority control; tied cells break the
+chain). Reachability uses `Board.Neighbors`, so square and hex boards
+work the same, and `ScoreAll` / `Influence` are untouched when no
+rule is passed.
+
 ### Turn-economy library
 
 [`modules/economy/`](modules/economy/) — per-turn resource pools (gold,
@@ -604,6 +617,9 @@ modules/ccg/  (opt-in) CCG-shape bookkeeping: entities, zones,
 modules/tabletop/ (opt-in) Wargame-shape spatial + dice primitives:
                 Board (Square/Hex), positions, terrain, LOS,
                 dice pools, hit-wound-save Resolve chain
+modules/tabletop/regions/ (opt-in) Named regions + influence +
+                Plurality/TopN/Threshold scoring, with optional
+                base-to-region supply connectivity
 modules/economy/ (opt-in) Per-turn resource pools (gold, actions,
                 buys) with cap + Spend(ErrInsufficient), built on
                 ccg.Counters

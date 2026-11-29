@@ -72,6 +72,9 @@ pre-committing to dynamic membership or overlapping regions.
 - **Pathfinding / contiguity checks.** Regions are sets of cells; we
   don't ask whether they're contiguous, whether a player's units in a
   region are connected, etc. Use `Board.Neighbors` if you need this.
+  (Front-line supply — reachability from a base — is offered as an
+  explicit opt-in through `SupplyRule`; plain influence still does
+  no pathfinding. See the Supply section below.)
 
 ## Packaging
 
@@ -333,7 +336,7 @@ serialises `Positions` only and rebuilds `byCell` lazily.
 ## MCP / Starlark bridge
 
 Mirroring `mcp/modulebridge/tabletop.go` (12 ops, see
-exploration notes), the regions sub-package adds 5 ops:
+exploration notes), the regions sub-package adds 6 ops:
 
 | Op | Tool name | Purpose |
 |---|---|---|
@@ -342,11 +345,49 @@ exploration notes), the regions sub-package adds 5 ops:
 | `cells` | `regions_cells` | List the cells of a named region |
 | `influence` | `regions_influence` | Compute per-region per-player influence; takes an `owner_attr` string defaulting to `"owner"`, which is read off ccg entities |
 | `score_all` | `regions_score_all` | One-shot ScoreAll over a serialised `ScoringRule` |
+| `score_all_supply` | `regions_score_all_supply` | ScoreAll with the optional supply rule: bases per player (`supply.bases`) and an impassable terrain tag (`supply.impassableTag`, default `"impassable"`); omitting `supply` is exactly `score_all` |
 
 The bridge uses the same `jsonRehydrate("regions", m)` shape that
 tabletop uses. `ScoringRule` over the wire is the same struct with
 `kind` as the string discriminator (`"plurality"|"top_n"|
 "threshold"`).
+
+## Supply connectivity
+
+Front-line games score a region only while it links back to the
+player's base. `SupplyRule` adds that as an opt-in overlay; plain
+`Influence` and `ScoreAll` never consult it.
+
+```go
+// Bases maps a playerID to the cells that are that player's supply
+// sources. Passable reports whether a cell can carry a path (nil =
+// every in-bounds cell).
+type SupplyRule struct {
+    Bases    map[string][]tabletop.Pos
+    Passable func(tabletop.Pos) bool
+}
+
+// Connected returns per-region influence, but only for cells reachable
+// from one of a player's bases through cells that player controls.
+func (r *SupplyRule) Connected(board tabletop.Board, s *tabletop.State, m *Map, owner OwnerFn) map[RegionID]map[string]int
+
+func (m *Map) InfluenceConnected(board tabletop.Board, s *tabletop.State, owner OwnerFn, supply *SupplyRule) map[RegionID]map[string]int
+
+func (m *Map) ScoreAllConnected(board tabletop.Board, s *tabletop.State, owner OwnerFn, supply *SupplyRule, rule ScoringRule) map[string]int
+```
+
+Control is per cell: the player with strictly more owned units there
+than any other owner. A cell with a tie is contested and conducts
+nothing, as does an empty cell or an impassable one. The breadth-first
+search starts at each base and expands only across cells the player
+controls, using `Board.Neighbors` — so a narrow corridor sealed by an
+enemy, an empty gap, or an impassable cell cuts everything beyond it.
+Square and hex boards behave identically. Multiple bases per player
+are supported; reachability is their union.
+
+Determinism: the result depends only on the state, bases and passable
+predicate. A nil rule, empty `Bases`, or nil board returns exactly
+`Influence` / `ScoreAll`'s output, so not opting in changes nothing.
 
 ## Validation strategy
 

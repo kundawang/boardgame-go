@@ -329,6 +329,26 @@ func TestTerrainMapTagAtMultipleCells(t *testing.T) {
 	}
 }
 
+func TestTerrainMapPassableIsSugar(t *testing.T) {
+	tm := tabletop.NewTerrainMap()
+	p := tabletop.Pos{3, 1}
+	if !tm.Passable(p) {
+		t.Fatalf("fresh cell should be passable")
+	}
+	tm.Tag(p, tabletop.TerrainTagImpassable)
+	if tm.Passable(p) {
+		t.Fatalf("Passable should be false once the impassable tag is set")
+	}
+	if !tm.Passable(tabletop.Pos{0, 0}) {
+		t.Fatalf("an untagged cell stays passable")
+	}
+	// A different tag does not make a cell impassable.
+	tm.Tag(tabletop.Pos{0, 0}, "cover")
+	if !tm.Passable(tabletop.Pos{0, 0}) {
+		t.Fatalf("cover must not read as impassable")
+	}
+}
+
 func TestLineOfSightWithTerrainMap(t *testing.T) {
 	b := tabletop.NewSquareBoard(10, 10)
 	terrain := tabletop.NewTerrainMap()

@@ -19,6 +19,15 @@
 // (configurable points per place), Threshold (above-threshold gets
 // payout). Tie-breaks: Split, NoAward, BothAward, Custom.
 //
+// Supply-scored games (front-line rules where a region counts only when
+// it links back to your base) opt in with SupplyRule: give it each
+// player's base cells and, optionally, a passable-cell predicate, then
+// call SupplyRule.Connected or Map.ScoreAllConnected. Reachability is
+// computed on cells through tabletop.Board.Neighbors — square and hex
+// boards both work — and only continuous friendly control conducts
+// supply. Influence and ScoreAll never consult a SupplyRule, so games
+// that do not opt in produce exactly the same output as before.
+//
 // Out of scope (deferred until a driving game asks): dynamic
 // membership, overlapping regions, scoring history.
 package regions
