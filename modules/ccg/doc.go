@@ -15,6 +15,13 @@
 //     buffer that the owning move drains via FlushTriggers at its
 //     checkpoints — IDs mint at flush, so replay never depends on
 //     handler registration order (see trigger.go)
+//   - Deck peeking and reordering: DeckPile.PeekTop opens a persisted
+//     look-at-the-top session that reveals the cards only to the
+//     peeking player, and DeckPile.Reorder closes it by putting some
+//     cards back on top and sinking the rest to the bottom, both in
+//     submission order (see deckpile.go). RedactForViewer layers the
+//     session on top of the entities' own Visibility, so non-peekers
+//     and spectators keep seeing face-down stubs.
 //
 // Effect vs core.Queue: the engine's core.MoveContext.Queue schedules
 // engine moves across a cascade (FIFO, with Block / resume for

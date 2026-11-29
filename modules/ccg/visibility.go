@@ -127,6 +127,16 @@ func (e Entity) IsVisibleTo(viewer string) bool {
 //     dropped from the buffer. Apps that need fine-grained event
 //     filtering should keep their own audit log.
 //
+// Peek sessions (see DeckPile.PeekTop) layer on top of that: a card
+// covered by an open session is shown in full to the session's Viewer
+// only, whatever its Visibility (a face-down deck card must become
+// visible to the player who is looking at it). Every other viewer
+// still gets the ordinary redacted view of that card — a Hidden deck
+// card stays invisible, an OwnerOnly hand card stays hidden from
+// opponents. The State.Peeks map itself is copied only into the
+// matching viewer's state: nobody else is told that a look-at-the-top
+// effect just happened, nor which cards it looked at.
+//
 // The returned State is a fresh allocation; mutating it does not
 // affect the original. The viewer string is matched against
 // Entity.Owner — pass "" to redact every OwnerOnly entity (e.g.,
@@ -137,10 +147,32 @@ func (s *State) RedactForViewer(viewer string) *State {
 	out.IDs.NextModID = s.IDs.NextModID
 	out.IDs.NextInsertion = s.IDs.NextInsertion
 	out.IDs.NextSubID = s.IDs.NextSubID
+	out.IDs.NextPeekID = s.IDs.NextPeekID
+
+	// peekVisible is the set of cards this viewer is currently looking
+	// at. Sessions belong to their viewer: only the viewer's redacted
+	// state carries them, so a non-participant cannot even infer which
+	// cards were peeked. An empty Viewer means the peek was opened for
+	// no player (a game-driven reorder); since "" is also the spectator
+	// key, such sessions are never copied nor revealed to anyone.
+	peekVisible := map[EntityID]bool{}
+	for id, sess := range s.Peeks {
+		if sess.Viewer == "" || sess.Viewer != viewer {
+			continue
+		}
+		if out.Peeks == nil {
+			out.Peeks = map[PeekID]PeekSession{}
+		}
+		cards := append([]EntityID(nil), sess.Cards...)
+		out.Peeks[id] = PeekSession{ID: sess.ID, Viewer: sess.Viewer, Zone: sess.Zone, Cards: cards}
+		for _, card := range cards {
+			peekVisible[card] = true
+		}
+	}
 
 	redacted := map[EntityID]bool{}
 	for id, e := range s.Entities {
-		if e.IsVisibleTo(viewer) {
+		if e.IsVisibleTo(viewer) || peekVisible[id] {
 			out.Entities[id] = Entity{
 				ID:         e.ID,
 				DefID:      e.DefID,

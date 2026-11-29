@@ -386,8 +386,13 @@ flight all-or-nothing batch moves), `Top` / `Bottom`, `Mulligan`
 opening-hand setup), a `DeckPile{DeckZone, DiscardZone}` composite
 with `Draw` / `Discard` / `Mill` / `ReshuffleDiscardIntoDeck` methods
 and an opt-in `AutoReshuffleOnEmpty` policy (default off, so MTG-
-style "empty deck loses" stays as the un-opinionated default), and
-`BindAbility(id, zones, predicate, handler)` — lifecycle-managed
+style "empty deck loses" stays as the un-opinionated default), plus
+`PeekTop` / `Reorder` for scry-shaped effects — a persisted
+look-at-the-top session reveals the cards only to the peeking player
+(via `RedactForViewer`) and is closed by putting some cards back on
+top and sinking the rest to the bottom, both in submission order, with
+validated all-or-nothing semantics (`ErrPeekOrder` / `ErrPeekStale` /
+`ErrPeekOverlap`), and `BindAbility(id, zones, predicate, handler)` — lifecycle-managed
 event subscription that auto-unbinds when the entity leaves the
 listed zones or is destroyed, closing the classic "creature still
 triggers from the graveyard because someone forgot Unsubscribe"

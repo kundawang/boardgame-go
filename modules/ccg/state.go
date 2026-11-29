@@ -30,6 +30,19 @@ type State struct {
 	// mid-checkpoint); IDs are zero until flush.
 	StagedTriggers []Effect `json:"staged_triggers,omitempty"`
 
+	// Peeks holds open look-at-the-top sessions keyed by PeekID. A
+	// session is opened by DeckPile.PeekTop and closed by DeckPile.Reorder
+	// or CancelPeek. Serialised: a match may pause — or be saved and
+	// restored — while a player is still ordering the cards they just
+	// looked at.
+	//
+	// RedactForViewer treats the cards covered by a session as
+	// face-down for everyone except the session's Viewer, regardless of
+	// the entities' own Visibility. The sessions themselves are only
+	// copied into the matching player's view; other players and
+	// spectators never learn which cards were looked at.
+	Peeks map[PeekID]PeekSession `json:"peeks,omitempty"`
+
 	// IDs holds the monotonic counters behind every stable ID the
 	// library mints. Replay-safe: equal Setup + equal moves → equal
 	// IDs. Exported (rather than unexported fields with a custom
@@ -57,6 +70,7 @@ type IDCounters struct {
 	NextSubID     uint64 `json:"nextSubID"`
 	NextAbilityID uint64 `json:"nextAbilityID"`
 	NextEffectID  uint64 `json:"nextEffectID"`
+	NextPeekID    uint64 `json:"nextPeekID,omitempty"`
 }
 
 // NewState builds an empty State.
