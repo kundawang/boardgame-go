@@ -13,6 +13,12 @@
 //     the player's hand or bench). Buy does NOT check cost — combine
 //     with economy.Pool.Spend in the move handler, and roll back on
 //     ErrInsufficient.
+//   - BuyAtomic / BuyAtomicWithGeneric: all-or-nothing purchase that
+//     validates slot membership, destination capacity, and an
+//     economy.Basket payment before touching anything, then charges,
+//     moves, and clears freeze as one transaction. A failed purchase
+//     leaves balances, slots, the freeze flag, and the event history
+//     exactly as they were — no manual refund needed.
 //
 // Shop holds no state; pass *ccg.State to its methods. The library is
 // opt-in: the engine never imports it.
@@ -25,4 +31,8 @@
 //	if err := gold.Spend(s, cost); err == nil {
 //	    market.Buy(s, card, "hand")
 //	}
+//
+// Or, preferring the atomic entry with a multi-kind basket:
+//
+//	err := market.BuyAtomic(s, card, "hand", mana, economy.Cost{"gold": 3})
 package shop

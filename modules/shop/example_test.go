@@ -48,6 +48,65 @@ func TestShopAndEconomyComposeForBuy(t *testing.T) {
 	}
 }
 
+// TestShopAtomicBuyRejectsWithoutCharging demonstrates the all-or-
+// nothing purchase: when the basket cannot cover the full price, no
+// balance is deducted, no event fires, and the item stays frozen in
+// its slot. A later, funded attempt settles exactly once.
+func TestShopAtomicBuyRejectsWithoutCharging(t *testing.T) {
+	s := ccg.NewState()
+	s.NewZone("market", false)
+	s.NewZone("stock", true)
+	s.NewZone("hand", false)
+
+	playerID := s.NewEntity("player", "0", nil)
+	mana := economy.Basket{Pools: map[string]economy.Pool{
+		"sun":  {Owner: playerID, Kind: "sun"},
+		"moon": {Owner: playerID, Kind: "moon"},
+	}}
+	mana.Pools["sun"].Set(s, 3)
+	// moon starts empty — the two-kind price cannot be paid.
+
+	card := s.NewEntity("card", "", nil)
+	if err := s.Add("market", card); err != nil {
+		t.Fatalf("Add: %v", err)
+	}
+	market := shop.Shop{Slots: "market", Stock: "stock", Size: 5}
+	if err := market.Freeze(s, card); err != nil {
+		t.Fatalf("Freeze: %v", err)
+	}
+
+	price := economy.Cost{"sun": 1, "moon": 2}
+	eventsBefore := len(s.Events)
+	if err := market.BuyAtomic(s, card, "hand", mana, price); err == nil {
+		t.Fatal("underfunded BuyAtomic must error")
+	}
+	// Nothing moved, nothing charged, freeze marker and event history intact.
+	if got := mana.Pools["sun"].Current(s); got != 3 {
+		t.Errorf("sun after rejected buy = %d, want 3", got)
+	}
+	if !s.Contains("market", card) || !market.IsFrozen(s, card) {
+		t.Error("rejected buy must leave the frozen item in its slot")
+	}
+	if len(s.Events) != eventsBefore {
+		t.Error("rejected buy must publish no events")
+	}
+
+	// Fund the missing kind; the retry is a single settlement.
+	mana.Pools["moon"].Set(s, 2)
+	if err := market.BuyAtomic(s, card, "hand", mana, price); err != nil {
+		t.Fatalf("funded BuyAtomic: %v", err)
+	}
+	if got := mana.Pools["sun"].Current(s); got != 2 {
+		t.Errorf("sun after buy = %d, want 2", got)
+	}
+	if got := mana.Pools["moon"].Current(s); got != 0 {
+		t.Errorf("moon after buy = %d, want 0", got)
+	}
+	if !s.Contains("hand", card) || market.IsFrozen(s, card) {
+		t.Error("successful buy moves the item and clears its freeze flag")
+	}
+}
+
 // TestShopRollLifecycle demonstrates the auto-battler-shape turn:
 // at turn start, Set gold to the turn's income; spend gold to reroll;
 // frozen items survive the reroll; finally buy something.
