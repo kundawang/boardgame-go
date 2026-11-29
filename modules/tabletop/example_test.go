@@ -3,20 +3,20 @@ package tabletop_test
 import (
 	"testing"
 
-	"github.com/tjcran/boardgame-go/modules/ccg"
 	"github.com/tjcran/boardgame-go/core"
-	"github.com/tjcran/boardgame-go/plugins/random"
+	"github.com/tjcran/boardgame-go/modules/ccg"
 	"github.com/tjcran/boardgame-go/modules/tabletop"
+	"github.com/tjcran/boardgame-go/plugins/random"
 )
 
 // miniWargame demonstrates tabletop + ccg + core composing for a
 // 40k-shaped MVP. Two players, two units each, one square board, one
 // cover cell, one Shoot move that runs a Resolve and decrements hp.
 type wargameG struct {
-	*ccg.State                   // units, hp via Attrs, modifiers, events
-	Space   *tabletop.State      // positions
-	Board   tabletop.Board       // 10×10 square
-	Terrain *tabletop.TerrainMap // cover & LOS blockers
+	*ccg.State                      // units, hp via Attrs, modifiers, events
+	Space      *tabletop.State      // positions
+	Board      tabletop.Board       // 10×10 square
+	Terrain    *tabletop.TerrainMap // cover & LOS blockers
 }
 
 func wargameGame() *core.Game {
@@ -148,5 +148,47 @@ func TestWargameComposition(t *testing.T) {
 	}
 	if len(wg.Events) <= eventsBefore {
 		t.Fatalf("expected at least one damage_dealt event published")
+	}
+}
+
+// TestVisionFogOfWarExample is the runnable fog-of-war walkthrough: a
+// scout on a 5×3 map split by a wall sees only its own side, and its
+// view persists as explored memory once it moves.
+func TestVisionFogOfWarExample(t *testing.T) {
+	b := tabletop.NewSquareBoard(5, 3)
+	terrain := tabletop.NewTerrainMap()
+	// A full-height wall in column 2 divides the map.
+	for y := 0; y < 3; y++ {
+		terrain.Tag(tabletop.Pos{X: 2, Y: y}, tabletop.TerrainTagBlocksLOS)
+	}
+
+	space := tabletop.NewState()
+	scout := tabletop.UnitID(1)
+	space.Place(scout, tabletop.Pos{X: 0, Y: 1})
+
+	vision := tabletop.NewVision()
+	friendly := func(u tabletop.UnitID) bool { return u == scout }
+	vision.UpdateFromState(b, space, 4, friendly, terrain.Blocks)
+
+	if vision.IsVisible(tabletop.Pos{X: 4, Y: 1}) {
+		t.Fatalf("far side of the wall should be hidden")
+	}
+	if !vision.IsVisible(tabletop.Pos{X: 2, Y: 1}) {
+		t.Fatalf("the wall itself is visible")
+	}
+
+	// Walk to the far side. The old side becomes explored memory; the
+	// new side becomes visible.
+	space.Move(scout, tabletop.Pos{X: 3, Y: 1})
+	vision.UpdateFromState(b, space, 4, friendly, terrain.Blocks)
+
+	if !vision.IsVisible(tabletop.Pos{X: 4, Y: 1}) {
+		t.Fatalf("far side should be visible after moving beside the wall")
+	}
+	if !vision.IsExplored(tabletop.Pos{X: 0, Y: 1}) {
+		t.Fatalf("previously seen near side must stay explored")
+	}
+	if vision.IsVisible(tabletop.Pos{X: 0, Y: 1}) {
+		t.Fatalf("near side is behind the wall now and should not be visible")
 	}
 }

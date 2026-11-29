@@ -8,7 +8,7 @@ import (
 // Board is the geometry primitive. Implementations are pure: they
 // return positions and distances without consulting any game state.
 // Layer game state (terrain, units, fog of war) on top via the free
-// functions in this package (LineOfSight) or your own.
+// functions in this package (LineOfSight, Vision) or your own.
 type Board interface {
 	// InBounds reports whether p is a valid cell on this board.
 	InBounds(p Pos) bool

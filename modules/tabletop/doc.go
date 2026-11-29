@@ -7,6 +7,8 @@
 //   - Per-unit positions with reverse cell→units index
 //   - Terrain tags (cover, blocks LOS, difficult, …)
 //   - LOS as a Board-agnostic free function with a blocker predicate
+//   - Per-player fog of war (Vision: visible-this-turn + ever-explored
+//     cells, merged across friendly sight sources, with view redaction)
 //   - Dice pools and the hit→wound→save resolution chain
 //
 // What this package does NOT do:

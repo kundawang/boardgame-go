@@ -428,7 +428,15 @@ intermediate cell. A `TerrainMap` provides sparse per-cell tag storage
 case). `tabletop.State` tracks `UnitID → Pos` mappings with a lazy
 reverse cell→units index built on first access (rebuilds correctly
 after JSON unmarshal), plus `Place` / `Move` / `Remove` / `PositionOf`
-/ `EntitiesAt` / `Within(board, center, radius)` queries. Dice helpers
+/ `EntitiesAt` / `Within(board, center, radius)` queries. Fog-of-war is
+a `Vision`: give it the player's friendly `VisionSource` cells (position
++ sight radius) and a blocker predicate, and `Update` computes the union
+of their sightlines using the same `LineOfSight` semantics on square or
+hex boards, keeping `Visible` for this turn and accumulating `Explored`
+(cells seen at any point, which never shrink). `RedactForViewer` projects
+a `State` down to friendly units plus enemies standing in a visible cell,
+so enemy positions in explored-but-unseen cells never leak; `Vision` has
+a deterministic sorted-cell JSON codec for save/restore. Dice helpers
 include `Pool{Dice, Sides}.Roll(*core.Random)`, `Successes(rolls,
 target)`, `RerollBelow(rolls, threshold, *core.Random)`, and the
 40k-shaped `Resolve{Attacks, HitOn, WoundOn, SaveOn}.Run(*core.Random)`
