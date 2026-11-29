@@ -137,6 +137,11 @@ func (s *State) RedactForViewer(viewer string) *State {
 	out.IDs.NextModID = s.IDs.NextModID
 	out.IDs.NextInsertion = s.IDs.NextInsertion
 	out.IDs.NextSubID = s.IDs.NextSubID
+	// Selective-mulligan bookkeeping is counts and player IDs only —
+	// never card identities — so every viewer may see it. Copy it
+	// rather than sharing the pointer, so a client mutating its view
+	// can't reach back into the real state.
+	out.Mulligans = s.Mulligans.clone()
 
 	redacted := map[EntityID]bool{}
 	for id, e := range s.Entities {

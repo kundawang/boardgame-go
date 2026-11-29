@@ -385,7 +385,14 @@ hand-rolling the strip-opponent-hand dance, and a typed counter API
 `{kind, delta, total_after}` on every mutation so triggered abilities
 can subscribe, and one-shot helpers `Transition` / `MoveAllTo` (pre-
 flight all-or-nothing batch moves), `Top` / `Bottom`, `Mulligan`
-(empty hand → shuffle deck → redraw), `Deal` (per-player × per-def
+(empty hand → shuffle deck → redraw), and the configurable selective
+opening mulligan (`ConfigureMulligan` + `SelectiveMulligan`): return
+only the chosen cards, keep the rest, and shrink each player's
+post-redraw hand cap by an explicit per-use rule (see
+`DefaultMulliganConfig`), with per-player use counts, an optional
+turn-taking order, all-or-nothing rejection of bad selections or deck
+exhaustion, and JSON-persisted bookkeeping so a save/restore resumes
+mid-opening. `Deal` (per-player × per-def
 opening-hand setup), a `DeckPile{DeckZone, DiscardZone}` composite
 with `Draw` / `Discard` / `Mill` / `ReshuffleDiscardIntoDeck` methods
 and an opt-in `AutoReshuffleOnEmpty` policy (default off, so MTG-

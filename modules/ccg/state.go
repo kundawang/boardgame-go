@@ -30,6 +30,14 @@ type State struct {
 	// mid-checkpoint); IDs are zero until flush.
 	StagedTriggers []Effect `json:"staged_triggers,omitempty"`
 
+	// Mulligans is the selective opening-mulligan tracker — config,
+	// per-player use counts, and the optional turn-taking order. Nil
+	// until the game opts in via ConfigureMulligan; see mulligan.go.
+	// Serialised, so use counts and the reduced hand caps survive a
+	// save/restore and replay identically. It holds no card identities,
+	// only counts, so a redacted view may carry it safely.
+	Mulligans *MulliganState `json:"mulligans,omitempty"`
+
 	// IDs holds the monotonic counters behind every stable ID the
 	// library mints. Replay-safe: equal Setup + equal moves → equal
 	// IDs. Exported (rather than unexported fields with a custom

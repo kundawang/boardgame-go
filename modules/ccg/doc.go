@@ -15,6 +15,10 @@
 //     buffer that the owning move drains via FlushTriggers at its
 //     checkpoints — IDs mint at flush, so replay never depends on
 //     handler registration order (see trigger.go)
+//   - Selective opening mulligans: SelectiveMulligan returns only the
+//     chosen cards, keeps the rest, and shrinks the hand cap by an
+//     explicit per-use rule; usage and the optional turn order live in
+//     State.Mulligans so they persist and replay (see mulligan.go)
 //
 // Effect vs core.Queue: the engine's core.MoveContext.Queue schedules
 // engine moves across a cascade (FIFO, with Block / resume for
