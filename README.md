@@ -384,7 +384,10 @@ can subscribe, and one-shot helpers `Transition` / `MoveAllTo` (pre-
 flight all-or-nothing batch moves), `Top` / `Bottom`, `Mulligan`
 (empty hand → shuffle deck → redraw), `Deal` (per-player × per-def
 opening-hand setup), a `DeckPile{DeckZone, DiscardZone}` composite
-with `Draw` / `Discard` / `Mill` / `ReshuffleDiscardIntoDeck` methods
+with `Draw` / `Discard` / `Mill` / `MillAtomic` (pre-flight
+all-or-nothing mill — a capacity or deck-shortage failure leaves every
+card in its original zone and the PRNG stream untouched) /
+`ReshuffleDiscardIntoDeck` methods
 and an opt-in `AutoReshuffleOnEmpty` policy (default off, so MTG-
 style "empty deck loses" stays as the un-opinionated default), and
 `BindAbility(id, zones, predicate, handler)` — lifecycle-managed

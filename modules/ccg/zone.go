@@ -35,6 +35,7 @@ var (
 	ErrZoneEmpty       = errors.New("ccg: zone is empty")
 	ErrInvalidPosition = errors.New("ccg: invalid zone position")
 	ErrZoneFull        = errors.New("ccg: zone at capacity")
+	ErrInvalidCount    = errors.New("ccg: count must be positive")
 )
 
 // NewZone declares a zone. Idempotent — calling with an existing name
