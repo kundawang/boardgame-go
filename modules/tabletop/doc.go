@@ -5,6 +5,8 @@
 // Concerns:
 //   - Grid geometry (square / hex) via a Board interface
 //   - Per-unit positions with reverse cell→units index
+//   - Radius (Within) and shaped (Line/Cone/Ring AreaQuery) target
+//     selection, with optional line-of-sight culling
 //   - Terrain tags (cover, blocks LOS, difficult, …)
 //   - LOS as a Board-agnostic free function with a blocker predicate
 //   - Dice pools and the hit→wound→save resolution chain
