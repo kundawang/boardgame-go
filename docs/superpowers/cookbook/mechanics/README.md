@@ -20,7 +20,8 @@ games, that is the signal to promote it into a module (see
 
 - [sealed-reveal.md](sealed-reveal.md) — every player secretly submits an
   action, then a single reveal+resolve happens. (7 Wonders drafting,
-  Diplomacy orders, sealed-bid lots.)
+  Diplomacy orders, sealed-bid lots.) Reference games: `games/rps`
+  (minimal), `games/draft` (sealed picks with pack passing).
 - [trick-taking.md](trick-taking.md) — round-robin card play with
   follow-suit constraint, winner takes the trick and leads next.
   (Hearts, Spades, Bridge.)

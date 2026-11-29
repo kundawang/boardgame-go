@@ -129,6 +129,13 @@ func apply(g map[string]any, playerID string, pick any) {
 
 ## See also
 
+- `games/draft/draft.go` — full reference game: sealed one-card picks,
+  an atomic server-only reveal that commits every pick and rotates the
+  depleted packs to the next seat, direction switching, face-down
+  `ccg` visibility, and deterministic fallback for missing/invalid
+  submissions.
+- `games/rps/rps.go` — minimal reference game for the same pattern
+  without cards or zones.
 - `core/stage.go` — `ActivePlayersAllOnce`, `ActivePlayersConfig`.
 - `core/playerview.go` — `StripSecrets` source.
 - `core/bgio_more_test.go` — `TestBGIO478_ActivePlayersInOrderCyclesThroughList`
